@@ -1,0 +1,1194 @@
+<!doctype html>
+<html lang="zh-Hant" data-size="std" data-hc="0">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>需求字卡 · 大字照護</title>
+<meta name="theme-color" content="#12151b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="需求字卡">
+<meta name="description" content="無法開口說話的病人，用手機點選需求，螢幕超大字呈現給家人，並附提示音通知。離線可用。">
+<link id="manifest" rel="manifest">
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20192%20192'%3E%3Crect%20width='192'%20height='192'%20rx='42'%20fill='%231565c0'/%3E%3Ctext%20x='96'%20y='132'%20font-size='104'%20font-family='sans-serif'%20text-anchor='middle'%20fill='%23fff'%3E卡%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --s:1;
+  --bg:#12151b; --panel:#1b2028; --panel2:#232a35; --line:#39424f;
+  --tx:#f5f7fa; --tx2:#aeb8c4; --ok:#2e7d32; --warn:#e07b00; --danger:#c62828;
+  --radius:18px; --gap:10px;
+}
+html[data-size=lg]{--s:1.14}
+html[data-size=xl]{--s:1.3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{
+  background:var(--bg); color:var(--tx);
+  font-family:"Noto Sans TC","PingFang TC","Apple SD Gothic Neo","Microsoft JhengHei",system-ui,sans-serif;
+  font-weight:700; -webkit-font-smoothing:antialiased;
+  user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+html[data-hc="1"]{--bg:#000;--panel:#111;--panel2:#1a1a1a;--line:#ffffff;--tx:#ffffff;--tx2:#ffff9c}
+html[data-hc="1"] .tile,html[data-hc="1"] .item,html[data-hc="1"] .bar-btn{border-width:3px}
+#app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+
+/* ---------- header / footer ---------- */
+header{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}
+header h1{margin:0;font-size:calc(26px*var(--s));letter-spacing:1px;flex:1;display:flex;align-items:center;gap:8px}
+header .sub{font-size:calc(13px*var(--s));color:var(--tx2);font-weight:600}
+.icobtn{
+  background:var(--panel);color:var(--tx);border:2px solid var(--line);border-radius:14px;
+  font-size:calc(22px*var(--s));line-height:1;padding:10px 12px;min-width:48px;min-height:48px;cursor:pointer
+}
+.icobtn:active{transform:scale(.95)}
+main{flex:1;padding:8px 14px 6px;display:flex;flex-direction:column;gap:var(--gap)}
+footer{display:flex;gap:var(--gap);padding:10px 14px 14px}
+.bar-btn{
+  flex:1;border:2px solid var(--line);border-radius:var(--radius);color:var(--tx);cursor:pointer;
+  background:var(--panel2);font-family:inherit;font-weight:800;font-size:calc(21px*var(--s));
+  min-height:calc(64px*var(--s));display:flex;align-items:center;justify-content:center;gap:8px
+}
+.bar-btn:active{transform:scale(.97)}
+.bar-btn.sos{background:var(--danger);border-color:#ff6b6b}
+.bar-btn.calmdown{background:var(--ok);border-color:#66bb6a}
+
+/* ---------- quick row ---------- */
+.qh{font-size:calc(14px*var(--s));color:var(--tx2);font-weight:700;margin-top:2px}
+.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--gap)}
+.quick .item{min-height:calc(56px*var(--s));font-size:calc(24px*var(--s))}
+
+/* ---------- category tiles ---------- */
+.grid-cat{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--gap);flex:1;align-content:start}
+.tile{
+  border:0;border-radius:var(--radius);color:#fff;cursor:pointer;font-family:inherit;font-weight:800;
+  min-height:calc(112px*var(--s));display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;padding:8px;box-shadow:0 2px 0 rgba(0,0,0,.35)
+}
+.tile .em{font-size:calc(38px*var(--s));line-height:1.1}
+.tile .nm{font-size:calc(32px*var(--s));line-height:1.15}
+.tile .ct{font-size:calc(13px*var(--s));opacity:.85;font-weight:700}
+.tile:active{transform:scale(.97)}
+.tile.add{background:transparent;border:3px dashed var(--line);color:var(--tx2)}
+.tile.add .em{font-size:calc(30px*var(--s))}
+
+/* ---------- category view ---------- */
+.catbar{display:flex;align-items:center;gap:10px}
+.catbar .nm{font-size:calc(28px*var(--s));flex:1;display:flex;align-items:center;gap:8px}
+.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{background:var(--panel);color:var(--tx2);border:0;font-family:inherit;font-weight:800;
+  font-size:calc(15px*var(--s));padding:10px 12px;cursor:pointer;min-height:44px}
+.seg button.on{background:var(--tx);color:#12151b}
+.grid-item{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;align-content:start}
+.item{
+  border:2px solid transparent;border-radius:var(--radius);color:#fff;cursor:pointer;font-family:inherit;font-weight:800;
+  min-height:calc(66px*var(--s));font-size:calc(27px*var(--s));line-height:1.2;padding:6px 8px;
+  display:flex;align-items:center;justify-content:center;text-align:center
+}
+.item:active{transform:scale(.97)}
+.item.wide{grid-column:1/-1}
+.item.add{background:var(--panel);border:3px dashed var(--line);color:var(--tx2);font-size:calc(21px*var(--s))}
+.item.armed{outline:5px solid #fff;outline-offset:-5px;transform:scale(1.03)}
+
+/* ---------- body map ---------- */
+.mapwrap{display:flex;flex-direction:column;gap:8px;align-items:center}
+.mapwrap svg{height:calc(100vh - 340px);height:calc(100dvh - 340px);max-height:540px;width:auto;max-width:100%;
+  background:var(--panel);border-radius:var(--radius);border:2px solid var(--line)}
+.pin{cursor:pointer}
+.pin circle{stroke:#fff;stroke-width:2.5}
+.pin text{fill:#fff;font-weight:800;text-anchor:middle;dominant-baseline:middle;pointer-events:none;font-family:inherit}
+.pin.sel circle{stroke:#ffe082;stroke-width:5}
+.body{fill:#39424f;opacity:.55}
+.pinbar{
+  width:100%;display:flex;gap:var(--gap);align-items:center;background:var(--panel);
+  border:2px solid var(--line);border-radius:var(--radius);padding:10px
+}
+.pinbar .t{flex:1;font-size:calc(24px*var(--s))}
+.pinbar button{border:0;border-radius:12px;padding:12px 16px;font-family:inherit;font-weight:800;font-size:calc(18px*var(--s));cursor:pointer}
+
+/* ---------- show (big display) ---------- */
+#show{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;z-index:40;color:#fff;text-align:center}
+#show.on{display:flex}
+#stage{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:transform .25s}
+#stage.flip{transform:rotate(180deg)}
+#bigtext{
+  font-weight:900;line-height:1.2;max-width:100%;width:100%;max-height:62vh;max-height:62dvh;overflow:hidden;
+  font-size:calc(90px*var(--s));text-shadow:0 4px 18px rgba(0,0,0,.35)
+}
+#bigsub{font-size:calc(24px*var(--s));opacity:.9;font-weight:700}
+#showctl{width:100%;display:flex;flex-direction:column;gap:var(--gap)}
+.lvrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lvrow button{
+  background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.55);border-radius:14px;color:#fff;
+  font-family:inherit;font-weight:800;font-size:calc(20px*var(--s));min-height:calc(54px*var(--s));cursor:pointer
+}
+.lvrow button.on{background:#fff;color:#111}
+.ctlrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ctlrow button{
+  background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.7);border-radius:14px;color:#fff;
+  font-family:inherit;font-weight:800;font-size:calc(18px*var(--s));min-height:calc(60px*var(--s));cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px
+}
+.ctlrow button.stop{background:#fff;color:#111;border-color:#fff}
+.ring{position:absolute;top:16px;right:16px;font-size:calc(16px*var(--s));background:rgba(0,0,0,.35);
+  border-radius:99px;padding:8px 12px;font-weight:800}
+
+/* ---------- lists / settings / manage ---------- */
+.card{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);padding:12px}
+.row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .lab{flex:1;font-size:calc(19px*var(--s))}
+.row .note{font-size:calc(13px*var(--s));color:var(--tx2);font-weight:600;margin-top:2px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opts button{background:var(--panel2);border:2px solid var(--line);color:var(--tx);border-radius:12px;
+  font-family:inherit;font-weight:800;font-size:calc(16px*var(--s));padding:10px 12px;cursor:pointer;min-height:44px}
+.opts button.on{background:var(--tx);color:#12151b;border-color:var(--tx)}
+.mg-cat{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+.mg-head{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer}
+.mg-head .dot{width:18px;height:18px;border-radius:6px;flex:none}
+.mg-head .nm{flex:1;font-size:calc(21px*var(--s))}
+.mg-head .mini{font-size:calc(13px*var(--s));color:var(--tx2)}
+.mg-cards{padding:0 12px 10px;display:flex;flex-direction:column;gap:8px}
+.mg-card{display:flex;align-items:center;gap:8px;background:var(--panel2);border-radius:12px;padding:8px}
+.mg-card .t{flex:1;font-size:calc(18px*var(--s))}
+.mg-card button{background:var(--panel);border:2px solid var(--line);color:var(--tx);border-radius:10px;
+  font-size:calc(16px*var(--s));padding:8px 10px;min-width:44px;min-height:44px;cursor:pointer}
+.mini-btn{background:var(--panel2);border:2px solid var(--line);color:var(--tx);border-radius:12px;
+  font-family:inherit;font-weight:800;font-size:calc(16px*var(--s));padding:12px;cursor:pointer;min-height:48px}
+.logrow{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line);font-weight:700}
+.logrow .tm{font-size:calc(14px*var(--s));color:var(--tx2);font-family:ui-monospace,monospace}
+.logrow .tx{flex:1;font-size:calc(19px*var(--s))}
+textarea{width:100%;min-height:110px;background:var(--panel2);color:var(--tx);border:2px solid var(--line);
+  border-radius:12px;padding:10px;font-family:ui-monospace,monospace;font-size:13px}
+
+/* ---------- 快速打字 ---------- */
+.tp-in{
+  width:100%;background:var(--panel2);color:var(--tx);border:3px solid var(--line);border-radius:var(--radius);
+  padding:12px 14px;font-family:inherit;font-weight:800;font-size:calc(30px*var(--s));
+  min-height:calc(74px*var(--s));text-align:center;user-select:text;-webkit-user-select:text
+}
+.tp-in:focus{border-color:#fff;outline:none}
+.tp-in::placeholder{color:var(--tx2);font-weight:700}
+.tp-prev{flex:1;min-height:130px;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:var(--panel);border:2px dashed var(--line);border-radius:var(--radius);padding:12px}
+.tp-prev #tp_big{font-weight:900;line-height:1.2;text-align:center;max-width:100%;color:var(--tx);
+  word-break:break-word;font-size:calc(64px*var(--s))}
+.tp-prev.ph #tp_big{color:var(--tx2);font-weight:800;font-size:calc(22px*var(--s))!important;white-space:normal!important}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{background:var(--panel2);border:2px solid var(--line);color:var(--tx);border-radius:999px;cursor:pointer;
+  font-family:inherit;font-weight:800;font-size:calc(20px*var(--s));padding:12px 16px;min-height:calc(52px*var(--s))}
+.chips button:active{transform:scale(.96)}
+.chips button.tool{border-style:dashed;border-radius:16px;font-size:calc(16px*var(--s));color:var(--tx2)}
+.chips button.recent{border-color:#4dd0e1}
+.tp-h{font-size:calc(14px*var(--s));color:var(--tx2);font-weight:700}
+.bar-btn.typing{background:#00838f;border-color:#4dd0e1}
+/* 打字畫面固定在一屏內：短句太多時在區塊內部卷動，大字與按鈕不會被擠到畫面外 */
+html[data-view=type] #app{height:100vh;height:100dvh;overflow:hidden}
+html[data-view=type] main.tp-main{flex:1 1 auto;min-height:0;overflow:hidden;min-height:0}
+.tp-left{display:flex;flex-direction:column;gap:var(--gap);flex:1 1 auto;min-height:0}
+.tp-right{display:flex;flex-direction:column;gap:6px;flex:0 1 auto;min-height:0}
+.tp-prev{cursor:pointer}
+.tp-scroll{max-height:30dvh;overflow-y:auto;overscroll-behavior:contain;padding:2px;-webkit-overflow-scrolling:touch}
+/* 手機橫放／矮螢幕：改成左右兩欄，短句鍵才夠大、好按 */
+@media (max-height:620px) and (orientation:landscape){
+  main.tp-main{flex-direction:row;align-items:stretch;gap:12px}
+  .tp-left{flex:1 1 46%;min-width:0}
+  .tp-right{flex:1 1 54%;min-width:0;gap:4px}
+  .tp-prev{min-height:0}
+  .tp-in{min-height:56px;font-size:24px}
+  .tp-h{font-size:12px}
+  .chips button{min-height:44px;padding:8px 12px;font-size:calc(17px*var(--s))}
+  .tp-scroll{max-height:none;flex:1 1 auto;min-height:0}
+}
+
+/* ---------- modal ---------- */
+#mask{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;z-index:60;align-items:flex-end;justify-content:center}
+#mask.on{display:flex}
+.sheet{width:100%;max-width:560px;background:var(--bg);border:2px solid var(--line);border-bottom:0;
+  border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;max-height:92dvh;overflow:auto}
+.sheet h2{margin:0 0 12px;font-size:calc(24px*var(--s))}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:calc(15px*var(--s));color:var(--tx2);margin-bottom:6px}
+.field input,.field select{
+  width:100%;background:var(--panel2);color:var(--tx);border:2px solid var(--line);border-radius:12px;
+  padding:14px;font-family:inherit;font-weight:800;font-size:calc(22px*var(--s))}
+.emoji-row{display:flex;gap:6px;flex-wrap:wrap}
+.emoji-row button{font-size:calc(26px*var(--s));background:var(--panel2);border:2px solid var(--line);
+  border-radius:12px;min-width:52px;min-height:52px;cursor:pointer}
+.emoji-row button.on{border-color:#fff}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:44px;height:44px;border-radius:12px;border:3px solid transparent;cursor:pointer}
+.swatches button.on{border-color:#fff}
+.sheet .acts{display:flex;gap:10px;margin-top:6px}
+.sheet .acts button{flex:1;border:0;border-radius:14px;padding:16px;font-family:inherit;font-weight:800;
+  font-size:calc(20px*var(--s));cursor:pointer}
+.sheet .acts .go{background:var(--ok);color:#fff}
+.sheet .acts .cancel{background:var(--panel2);color:var(--tx);border:2px solid var(--line)}
+.sheet .acts .go2{background:#1565c0;color:#fff}
+.hint{font-size:calc(14px*var(--s));color:var(--tx2);font-weight:600;line-height:1.6}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);z-index:90;
+  background:#fff;color:#111;border-radius:14px;padding:14px 18px;font-size:calc(19px*var(--s));
+  font-weight:800;opacity:0;pointer-events:none;transition:.2s;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+/* ---------- 大螢幕（平板／電腦）與橫放 ---------- */
+#app{max-width:860px;margin:0 auto;width:100%}
+@media (min-width:640px){
+  .grid-cat,.quick{grid-template-columns:repeat(4,1fr)}
+  .grid-item{grid-template-columns:repeat(3,1fr)}
+  .tile{min-height:calc(120px*var(--s))}
+  .mapwrap svg{height:calc(100vh - 300px);height:calc(100dvh - 300px);max-height:640px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  header{padding:8px 14px 2px}
+  main{padding:6px 14px 4px}
+  footer{padding:8px 14px 10px}
+  .tile{min-height:calc(78px*var(--s))}
+  .tile .nm{font-size:calc(24px*var(--s))}
+  .item{min-height:calc(54px*var(--s))}
+  .bar-btn{min-height:calc(52px*var(--s));font-size:calc(19px*var(--s))}
+  .quick .item{min-height:calc(46px*var(--s));font-size:calc(20px*var(--s))}
+  #bigtext{max-height:52vh;max-height:52dvh}
+  .mapwrap svg{height:calc(100vh - 250px);height:calc(100dvh - 250px);max-height:420px;min-height:280px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- 大字呈現畫面 -->
+<div id="show" role="dialog" aria-label="需求呈現">
+  <div class="ring" id="ring">🔔 提示音已響</div>
+  <div id="stage">
+    <div id="bigtext">頭痛</div>
+    <div id="bigsub">按下卡片自動通知 · 給家人看</div>
+  </div>
+  <div id="showctl">
+    <div class="lvrow" id="lvrow"></div>
+    <div class="ctlrow">
+      <button data-act="again">🔔 再響一次</button>
+      <button data-act="flip">🔄 轉向家人</button>
+      <button data-act="close" class="stop">✕ 我沒事</button>
+    </div>
+  </div>
+</div>
+
+<div id="mask"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ==================================================================
+   需求字卡 v0.1  ·  單一 HTML 離線 App（Android / iPhone 皆可）
+   資料存在瀏覽器 localStorage；「管理 → 備份」可匯出 JSON 換手機。
+   ================================================================== */
+
+/* ---------- 內建資料 ---------- */
+const DEFAULT_CATS = [
+  {id:'pain',   name:'痛',      emoji:'🩹', color:'#c62828', level:'severity', pins:true, view:'list'},
+  {id:'itch',   name:'癢',      emoji:'🤚', color:'#e07b00', level:'severity', pins:true, view:'list'},
+  {id:'cold',   name:'冷',      emoji:'❄️', color:'#1565c0', level:'severity'},
+  {id:'hot',    name:'熱',      emoji:'🔥', color:'#ad1457', level:'severity'},
+  {id:'food',   name:'食 / 餓', emoji:'🍚', color:'#2e7d32', level:null},
+  {id:'toilet', name:'廁所',    emoji:'🚻', color:'#455a64', level:null},
+  {id:'other',  name:'其他需求', emoji:'💬', color:'#5e35b1', level:null}
+];
+const DEFAULT_ITEMS = [
+  // 痛
+  {id:'p_head',   t:'頭痛',    cats:['pain']}, {id:'p_throat', t:'喉嚨痛',  cats:['pain']},
+  {id:'p_tongue', t:'舌頭痛',  cats:['pain']}, {id:'p_tooth',  t:'牙齒痛',  cats:['pain']},
+  {id:'p_shld',   t:'肩膀痛',  cats:['pain']}, {id:'p_neck',   t:'脖子痛',  cats:['pain']},
+  {id:'p_back',   t:'後背痛',  cats:['pain']}, {id:'p_chest',  t:'胸口痛',  cats:['pain']},
+  {id:'p_heart',  t:'心臟痛',  cats:['pain']}, {id:'p_stom',   t:'胃痛',    cats:['pain']},
+  {id:'p_bloat',  t:'胃脹',    cats:['pain']}, {id:'p_belly',  t:'肚子痛',  cats:['pain']},
+  {id:'p_lback',  t:'腰痛',    cats:['pain']}, {id:'p_leg',    t:'腳痛',    cats:['pain']},
+  // 癢
+  {id:'i_scalp', t:'頭皮癢',  cats:['itch']}, {id:'i_eye',  t:'眼睛癢', cats:['itch']},
+  {id:'i_nose',  t:'鼻子癢',  cats:['itch']}, {id:'i_thro', t:'喉嚨癢', cats:['itch']},
+  {id:'i_neck',  t:'脖子癢',  cats:['itch']}, {id:'i_shld', t:'肩膀癢', cats:['itch']},
+  {id:'i_back',  t:'後背癢',  cats:['itch']}, {id:'i_thigh',t:'大腿癢', cats:['itch']},
+  {id:'i_foot',  t:'腳癢',    cats:['itch']},
+  // 冷 / 熱（忽冷忽熱同時屬於兩類）
+  {id:'c_body', t:'全身很冷',  cats:['cold']}, {id:'c_hand', t:'手腳冰冷', cats:['cold']},
+  {id:'c_flush',t:'忽冷忽熱',  cats:['cold','hot']},
+  {id:'h_body', t:'全身很熱',  cats:['hot']},  {id:'h_head', t:'頭很熱',   cats:['hot']},
+  // 食 / 餓
+  {id:'f_thirst', t:'口渴',    cats:['food']}, {id:'f_hungry', t:'肚子餓', cats:['food']},
+  {id:'f_meds',   t:'吃藥',    cats:['food']},
+  // 廁所
+  {id:'t_poop', t:'大便',      cats:['toilet']}, {id:'t_pee', t:'尿尿',     cats:['toilet']},
+  // 其他需求（建議補的項目）
+  {id:'o_turn',  t:'想翻身',      cats:['other']}, {id:'o_up',    t:'想坐起來',   cats:['other']},
+  {id:'o_sleep', t:'想睡',        cats:['other']}, {id:'o_talk',  t:'無聊想說話', cats:['other']},
+  {id:'o_media', t:'想聽歌看電視', cats:['other']}, {id:'o_family',t:'想家人',     cats:['other']},
+  {id:'o_breath',t:'呼吸不順',    cats:['other']}, {id:'o_na',    t:'想吐',       cats:['other']},
+  {id:'o_yes',   t:'是 / 好',     cats:['other']}, {id:'o_no',    t:'不要 / 沒有', cats:['other']}
+];
+/* 身體圖定位（痛・癢）。view: front 前 / back 後。單位 = viewBox 210x400 */
+const PINS = {
+  pain:{
+    front:[
+      {it:'p_head',  x:105,y:18, l:'頭'},   {it:'p_tooth', x:38, y:68, l:'齒'},
+      {it:'p_tongue',x:105,y:68, l:'舌'},   {it:'p_neck',  x:172,y:68, l:'頸'},
+      {it:'p_throat',x:38, y:118,l:'喉'},   {it:'p_shld',  x:105,y:118,l:'肩'},
+      {it:'p_chest', x:172,y:118,l:'胸'},   {it:'p_stom',  x:38, y:168,l:'胃'},
+      {it:'p_heart', x:105,y:168,l:'心'},   {it:'p_bloat', x:172,y:168,l:'脹'},
+      {it:'p_belly', x:105,y:218,l:'肚子'}, {it:'p_leg',   x:105,y:330,l:'腳'}
+    ],
+    back:[
+      {it:'p_back', x:105,y:150,l:'後背'}, {it:'p_lback', x:105,y:228,l:'腰'}
+    ]
+  },
+  itch:{
+    front:[
+      {it:'i_scalp',x:105,y:18, l:'頭皮'}, {it:'i_eye', x:38, y:68, l:'眼睛'},
+      {it:'i_nose', x:105,y:68, l:'鼻子'}, {it:'i_neck',x:172,y:68, l:'脖子'},
+      {it:'i_thro', x:38, y:118,l:'喉嚨'}, {it:'i_shld',x:105,y:118,l:'肩膀'},
+      {it:'i_thigh',x:105,y:298,l:'大腿'},{it:'i_foot',x:105,y:368,l:'腳'}
+    ],
+    back:[ {it:'i_back', x:105,y:150,l:'後背'} ]
+  }
+};
+const LEVELS = ['輕微','有點','很嚴重','受不了'];
+const PALETTE = ['#c62828','#e07b00','#ad1457','#1565c0','#2e7d32','#455a64','#5e35b1','#00838f','#6d4c41','#37474f'];
+const EMOJIS = ['🆕','🩹','🤚','❄️','🔥','🍚','🚻','💬','💊','💧','🛏️','🪑','🧴','🎧','📺','👨‍👩‍👧','🚨','✋','🫁','🧦'];
+/* 打字畫面的內建常用短句（家属可自行增刪，存本機） */
+const DEFAULT_PHRASES = ['我要喝水','我要吃藥','我想上廁所','想翻身','幫我再蓋被子','我想睡','我不舒服',
+  '這裡很痛','很嚴重','請叫醫生','我想家人','床單濕了','想聽歌看電視','謝謝','我沒事'];
+
+/* ---------- 狀態 / 儲存 ---------- */
+const LS = {cfg:'carecards.cfg.v1', set:'carecards.set.v1', log:'carecards.log.v1', use:'carecards.use.v1',
+  typed:'carecards.typed.v1', phrase:'carecards.phrase.v1'};
+function load(k, fb){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; }catch(e){ return fb; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ toast('儲存失敗（空間已滿？）'); } }
+
+let cats  = load(LS.cfg, null)?.cats  || DEFAULT_CATS.map(c=>({...c}));
+let items = load(LS.cfg, null)?.items || DEFAULT_ITEMS.map(i=>({...i, custom:false}));
+let use   = load(LS.use, {});
+let logs  = load(LS.log, []);
+/* 打字的常用短句與最近打過（存在本機） */
+let phrases = Array.isArray(load(LS.phrase, null)) ? load(LS.phrase) : [];
+if(!phrases.length) phrases = DEFAULT_PHRASES.slice();
+let typed   = Array.isArray(load(LS.typed, null)) ? load(LS.typed) : [];
+let S = Object.assign({
+  chime:'each',      // each | twice | off
+  repeat:'20',       // 20 | 40 | off （呈現未關閉前重複提醒）
+  voice:false,
+  size:'std',        // std | lg | xl
+  hc:false,
+  press:'tap',       // tap | hold
+  wakelock:true,
+  vibrate:true
+}, load(LS.set, {}));
+
+let V = {name:'home', cat:null, mapSide:'front', pending:null, level:null, flip:false, show:null,
+  draft:'', tpFocus:false};
+let repeatTimer=null, ringTimer=null, audio=null;
+
+const $ = s=>document.querySelector(s);
+const app = $('#app');
+const esc = s=>String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const catById = id=>cats.find(c=>c.id===id);
+const itemsOf = id=>items.filter(i=>i.cats.includes(id));
+const fmt = ts=>{const d=new Date(ts);const p=n=>String(n).padStart(2,'0');
+  return `${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
+
+/* ---------- 音效 ---------- */
+function ac(){
+  if(!audio){ const C = window.AudioContext||window.webkitAudioContext; if(C) audio = new C(); }
+  if(audio && audio.state==='suspended') audio.resume();
+  return audio;
+}
+function tone(freq, t0, dur, gain=0.22, type='sine'){
+  const c = ac(); if(!c) return;
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq, c.currentTime+t0);
+  g.gain.setValueAtTime(0, c.currentTime+t0);
+  g.gain.linearRampToValueAtTime(gain, c.currentTime+t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0008, c.currentTime+t0+dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(c.currentTime+t0); o.stop(c.currentTime+t0+dur+0.02);
+}
+function chime(){                       // 通知音：叮咚叮，響亮明確
+  tone(1046.5,0,0.30); tone(1318.5,0.20,0.30); tone(1568.0,0.40,0.42);
+  if(S.vibrate && navigator.vibrate) navigator.vibrate([90,60,90]);
+}
+function siren(){                       // 緊急：兩音反覆
+  tone(880,0,0.22,0.3,'square'); tone(660,0.24,0.22,0.3,'square');
+  if(S.vibrate && navigator.vibrate) navigator.vibrate([160,80,160]);
+}
+function blip(){ tone(420,0,0.14,0.16,'triangle'); }
+
+/* ---------- 語音（可選，預設關） ---------- */
+function speak(text){
+  if(!S.voice || !('speechSynthesis' in window)) return 'off';
+  try{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='zh-TW'; u.rate=0.92; u.pitch=1;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(v=>/^zh/i.test(v.lang));
+    if(v) u.voice=v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    return vs.length ? 'ok' : 'novoice';
+  }catch(e){ return 'err'; }
+}
+
+/* 裝置的語音清單是延遲載入的，進場先熱身 */
+if('speechSynthesis' in window){
+  try{ speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', ()=>speechSynthesis.getVoices()); }catch(e){}
+}
+
+/* ---------- 句子合成 ---------- */
+function sentence(item, levelIdx){
+  const cat = catById(item.cats[0]);
+  let s = item.say || item.t;
+  if(levelIdx!=null && LEVELS[levelIdx]) s += `，${LEVELS[levelIdx]}`;
+  return s;
+}
+
+/* ---------- 渲染 ---------- */
+function render(){
+  document.documentElement.dataset.size = S.size;
+  document.documentElement.dataset.hc = S.hc?'1':'0';
+  document.documentElement.dataset.view = V.name;
+  stopRepeat();
+  if(V.name==='home') return renderHome();
+  if(V.name==='cat')  return renderCat();
+  if(V.name==='type') return renderType();
+  if(V.name==='manage') return renderManage();
+  if(V.name==='log')  return renderLog();
+  if(V.name==='set')  return renderSet();
+}
+
+function header(title, sub, back){
+  return `<header>
+    ${back?'<button class="icobtn" data-act="home">🏠</button>':''}
+    <h1>${title}</h1>
+    ${sub?`<span class="sub">${sub}</span>`:''}
+    <button class="icobtn" data-act="go-manage" aria-label="管理字卡">➕</button>
+    <button class="icobtn" data-act="go-set" aria-label="設定">⚙</button>
+  </header>`;
+}
+
+function renderHome(){
+  const top = Object.entries(use).sort((a,b)=>b[1]-a[1]).slice(0,4)
+    .map(([id])=>items.find(i=>i.id===id)).filter(i=>i);
+  const quick = top.length ? `<div class="qh">最常按（自動排在最前面）</div><div class="quick">${
+      top.map(i=>{const c=catById(i.cats[0]);return `<button class="item" data-act="pick" data-id="${i.id}" style="background:${c.color}">${esc(i.t)}</button>`}).join('')
+    }</div>` : '';
+  app.innerHTML = `${header('需求字卡','離線可用', false)}
+    <main>
+      ${quick}
+      <div class="grid-cat">
+        ${cats.map(c=>`<button class="tile" data-act="open-cat" data-id="${c.id}" style="background:${c.color}">
+            <span class="em">${c.emoji}</span><span class="nm">${esc(c.name)}</span>
+            <span class="ct">${itemsOf(c.id).length} 張字卡</span></button>`).join('')}
+        <button class="tile" data-act="go-type" style="background:#00838f">
+          <span class="em">⌨️</span><span class="nm">打字說話</span>
+          <span class="ct">自己打・放大給家人看</span></button>
+        <button class="tile add" data-act="add-cat"><span class="em">➕</span><span class="nm" style="font-size:calc(24px*var(--s))">新增分類</span></button>
+      </div>
+    </main>
+    <footer>
+      <button class="bar-btn sos" data-act="sos">🆘 快來人</button>
+      <button class="bar-btn calmdown" data-act="nothing">✅ 我沒事</button>
+    </footer>`;
+}
+
+function renderCat(){
+  const c = catById(V.cat); if(!c) { V.name='home'; return render(); }
+  const hasPins = !!PINS[c.id];
+  const mapMode = hasPins && c.view==='map';
+  let body;
+  if(mapMode){
+    body = `<div class="mapwrap">${bodySvg(c, V.mapSide)}${pinBar(c)}</div>`;
+  }else{
+    const list = itemsOf(c.id);
+    body = `<div class="grid-item">${
+      list.map(i=>`<button class="item${i.t.length>4?' wide':''}" data-act="pick" data-id="${i.id}" style="background:${c.color}">${esc(i.t)}</button>`).join('')
+    }<button class="item add" data-act="add-item" data-cat="${c.id}">➕ 新增字卡</button></div>`;
+  }
+  app.innerHTML = `${header(`${c.emoji} ${esc(c.name)}`, `${itemsOf(c.id).length} 張`, true)}
+    <main>
+      <div class="catbar">
+        <button class="icobtn" data-act="home">←</button>
+        <div class="nm" style="color:${c.color}">${esc(c.name)}</div>
+        ${hasPins?`<div class="seg">
+          <button data-act="view-list" class="${mapMode?'':'on'}">列表</button>
+          <button data-act="view-map" class="${mapMode?'on':''}">身體圖</button></div>`:''}
+      </div>
+      ${body}
+    </main>
+    <footer>
+      <button class="bar-btn calmdown" data-act="nothing">✅ 我沒事</button>
+      <button class="bar-btn typing" data-act="go-type">⌨️ 打字</button>
+    </footer>`;
+}
+
+function bodySvg(c, side){
+  const hair = side==='back' ? `<circle cx="105" cy="46" r="31" fill="#455061" opacity=".75"/>` : '';
+  const shape = `<g class="body">
+      ${hair}<circle cx="105" cy="50" r="30"/>
+      <rect x="93" y="76" width="24" height="20" rx="8"/>
+      <path d="M58,100 Q105,90 152,100 L148,228 Q105,238 62,228 Z"/>
+      <rect x="36" y="102" width="16" height="112" rx="8"/>
+      <rect x="158" y="102" width="16" height="112" rx="8"/>
+      <rect x="70" y="232" width="70" height="28" rx="8"/>
+      <rect x="74" y="258" width="24" height="132" rx="10"/>
+      <rect x="112" y="258" width="24" height="132" rx="10"/>
+    </g>`;
+  const pins = (PINS[c.id][side]||[]).map(p=>{
+    const it = items.find(i=>i.id===p.it); if(!it) return '';
+    const sel = V.pending===p.it ? ' sel':'';
+    const fs = p.l.length>1 ? 14 : 19;
+    return `<g class="pin${sel}" data-act="pin" data-id="${p.it}" data-l="${esc(it.t)}">
+      <circle cx="${p.x}" cy="${p.y}" r="21" fill="${c.color}"/>
+      <text x="${p.x}" y="${p.y}" font-size="${fs}">${esc(p.l)}</text></g>`;
+  }).join('');
+  return `<svg viewBox="0 0 210 400" role="img" aria-label="身體圖">
+    ${shape}${pins}
+    <text x="105" y="396" font-size="13" fill="#8d97a5" text-anchor="middle">${side==='back'?'背面（請把手機轉向自己看）':'正面'}・點身體部位</text>
+  </svg>`;
+}
+function pinBar(c){
+  const side = PINS[c.id];
+  const both = side.back && side.back.length;
+  const seg = both?`<div class="seg">
+      <button data-act="side" data-side="front" class="${V.mapSide==='front'?'on':''}">前</button>
+      <button data-act="side" data-side="back" class="${V.mapSide==='back'?'on':''}">後</button></div>`:'';
+  if(V.pending){
+    const it = items.find(i=>i.id===V.pending);
+    return `<div class="pinbar"><div class="t" style="color:${c.color}">${esc(it.t)}</div>
+      ${seg}<button data-act="pin-cancel" style="background:var(--panel2);color:var(--tx)">換部位</button>
+      <button data-act="pin-ok" style="background:${c.color};color:#fff">確定顯示</button></div>`;
+  }
+  return `<div class="pinbar"><div class="t" style="color:var(--tx2)">點一下身體部位，再按確定</div>${seg}</div>`;
+}
+
+function renderSet(){
+  const opt=(k,v,label)=>`<button data-act="set" data-k="${k}" data-v="${v}" class="${String(S[k])===v?'on':''}">${label}</button>`;
+  app.innerHTML = `${header('⚙ 設定','',true)}
+    <main>
+      <div class="card">
+        <div class="row"><div class="lab">提示音<div class="note">按下字卡時先響，讓附近的人知道病人在找人</div></div>
+          <div class="opts">${opt('chime','each','每次按都響')}${opt('chime','twice','連響兩次')}${opt('chime','off','關閉')}</div></div>
+        <div class="row"><div class="lab">重複提醒<div class="note">大字還在看的時候，隔一段時間再響一次</div></div>
+          <div class="opts">${opt('repeat','20','每 20 秒')}${opt('repeat','40','每 40 秒')}${opt('repeat','off','不重複')}</div></div>
+        <div class="row"><div class="lab">語音朗讀<div class="note">用手機語音唸出句子（測試請按右邊）</div></div>
+          <div class="opts">${opt('voice','true','開')}${opt('voice','false','關')}
+            <button data-act="test-voice">🔊 測試</button></div></div>
+      </div>
+      <div class="card">
+        <div class="row"><div class="lab">文字大小</div>
+          <div class="opts">${opt('size','std','標準')}${opt('size','lg','大')}${opt('size','xl','特大')}</div></div>
+        <div class="row"><div class="lab">高對比模式</div>
+          <div class="opts">${opt('hc','true','開')}${opt('hc','false','關')}</div></div>
+        <div class="row"><div class="lab">防誤按<div class="note">選「要確認兩次」可避免手抖或誤壓到</div></div>
+          <div class="opts">${opt('press','tap','直接按一下')}${opt('press','confirm','要確認兩次')}</div></div>
+        <div class="row"><div class="lab">呈現時螢幕常亮</div>
+          <div class="opts">${opt('wakelock','true','開')}${opt('wakelock','false','關')}</div></div>
+        <div class="row"><div class="lab">震動</div>
+          <div class="opts">${opt('vibrate','true','開')}${opt('vibrate','false','關')}</div></div>
+      </div>
+      <div class="card">
+        <div class="row"><div class="lab">照護紀錄</div><div class="opts">
+          <button data-act="go-log">📋 查看 / 匯出 CSV</button></div></div>
+        <div class="row"><div class="lab">回復內建內容<div class="note">清掉所有自訂字卡與紀錄，重新開始</div></div>
+          <div class="opts"><button data-act="reset">♻️ 回復出廠</button></div></div>
+      </div>
+      <p class="hint">用法：把這個檔案放到任何網頁位置（網路硬碟、GitHub Pages、或電腦開一個小伺服器），用 Android Chrome 或 iPhone Safari 開啟後選「加到主畫面」，就能像 App 一樣全螢幕使用，之後沒網路也能開。</p>
+    </main>
+    <footer><button class="bar-btn calmdown" data-act="home">🏠 回首頁</button></footer>`;
+}
+
+function renderLog(){
+  app.innerHTML = `${header('📋 照護紀錄', logs.length+' 筆', true)}
+    <main>
+      <div class="card">${logs.length? logs.slice(0,120).map(l=>
+        `<div class="logrow"><span class="tm">${fmt(l.ts)}</span><span class="tx">${esc(l.tx)}</span></div>`).join('')
+        :'<div class="hint">還沒有紀錄。按下字卡就會自動留下時間紀錄。</div>'}</div>
+      <div class="card" style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="mini-btn" data-act="export-csv">⬇️ 匯出 CSV（給醫師看）</button>
+        <button class="mini-btn" data-act="clear-log">🗑 清空紀錄</button></div>
+    </main>
+    <footer><button class="bar-btn calmdown" data-act="home">🏠 回首頁</button></footer>`;
+}
+
+function renderManage(){
+  app.innerHTML = `${header('➕ 管理字卡','',true)}
+    <main>
+      <div class="card" style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="mini-btn" data-act="add-item" data-cat="">➕ 新增一張字卡</button>
+        <button class="mini-btn" data-act="add-cat">📁 新增一個分類</button></div>
+      ${cats.map(c=>`<div class="mg-cat">
+        <div class="mg-head" data-act="mg-edit-cat" data-id="${c.id}">
+          <span class="dot" style="background:${c.color}"></span>
+          <span class="nm">${c.emoji} ${esc(c.name)}</span>
+          <span class="mini">${itemsOf(c.id).length} 張</span>
+          <span class="mini">✎ 改分類</span></div>
+        <div class="mg-cards">
+          ${itemsOf(c.id).map(i=>`<div class="mg-card">
+              <span class="t">${esc(i.t)}${i.cats.length>1?` <span class="mini">（也用於：${i.cats.filter(x=>x!==c.id).map(x=>esc(catById(x)?.name||'')).join('、')}）</span>`:''}</span>
+              <button data-act="mg-edit-item" data-id="${i.id}" data-cat="${c.id}">✎</button>
+              <button data-act="mg-del-item" data-id="${i.id}" data-cat="${c.id}">🗑</button></div>`).join('')||'<div class="hint">這個分類還沒有字卡</div>'}
+          <button class="mini-btn" data-act="add-item" data-cat="${c.id}">➕ 在此分類新增字卡</button>
+        </div></div>`).join('')}
+      <div class="card">
+        <div class="row"><div class="lab">備份 / 換手機<div class="note">匯出後在另一支手機貼上匯入，兩台內容就一樣</div></div></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="mini-btn" data-act="export-json">📤 複製備份</button>
+          <button class="mini-btn" data-act="import-json">📥 貼上匯入</button></div>
+        <textarea id="bktxt" placeholder="匯出後這裡會出現文字；要匯入就把備份貼到這裡，再按「貼上匯入」"></textarea>
+      </div>
+    </main>
+    <footer><button class="bar-btn calmdown" data-act="home">🏠 回首頁</button></footer>`;
+}
+
+/* ---------- 快速打字 ---------- */
+const activePhrases = ()=> (phrases && phrases.length) ? phrases : DEFAULT_PHRASES;
+function savePhrases(){ save(LS.phrase, phrases); }
+function saveTyped(){ save(LS.typed, typed); }
+
+function renderType(){
+  const ph = activePhrases();
+  const hist = typed.filter(h=>h && h.t).slice(0,12);
+  const empty = !(V.draft||'').trim();
+  app.innerHTML = `${header('打字說話','',true)}
+    <main class="tp-main">
+      <div class="tp-left">
+        <input class="tp-in" id="tp_txt" type="text" maxlength="40" autocomplete="off" autocorrect="off"
+          autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="想說什麼，就這樣打" value="${esc(V.draft)}">
+        <div class="tp-prev${empty?' ph':''}" id="tp-prev" data-act="tp-show" role="button" aria-label="顯示大字"><div id="tp_big">打完字，點這裡（或按鍵盤上的確定）就直接放大</div></div>
+      </div>
+      <div class="tp-right">
+        <div class="tp-h">常用短句（按一下加進句子）</div>
+        <div class="chips tp-scroll">${ph.map(p=>`<button data-act="tp-add" data-t="${esc(p)}">${esc(p)}</button>`).join('')}
+          <button class="tool" data-act="tp-clear">⌫ 清空</button>
+          <button class="tool" data-act="ph-edit">✎ 改常用句</button></div>
+        ${hist.length?`<div class="tp-h">最近打過（按一下直接顯示，不用重打）</div>
+          <div class="chips tp-scroll">${hist.map((h,i)=>`<button class="recent" data-act="tp-hist" data-i="${i}">${esc(h.t)}</button>`).join('')}
+          <button class="tool" data-act="tp-forget">🗑 清掉</button></div>`:''}
+      </div>
+    </main>
+    <footer>
+      <button class="bar-btn" data-act="tp-save">💾 存成字卡</button>
+      <button class="bar-btn typing" data-act="tp-show">🔊 顯示大字</button>
+    </footer>`;
+  fitPrev();
+  if(V.tpFocus){
+    V.tpFocus = false;
+    const inp = $('#tp_txt');
+    if(inp){ try{ inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }catch(e){} }
+  }
+}
+/* 邊打字邊放大預覽：跟大字呈現同一套縮放邏輯 */
+function fitPrev(){
+  const box = $('#tp-prev'), big = $('#tp_big'); if(!box || !big) return;
+  const t = (V.draft||'').trim();
+  const empty = !t;
+  box.classList.toggle('ph', empty);
+  big.textContent = empty ? '打完字，點這裡（或按鍵盤上的確定）就直接放大' : t;
+  if(empty) return;
+  const sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')||1);
+  const maxH = ()=> Math.max(60, box.clientHeight-26);
+  const ok = ()=> big.scrollWidth <= big.clientWidth+1 && big.scrollHeight <= maxH()+2;
+  const tryFit = (ws, start)=>{ let f = Math.round(start*sc), g = 0;
+    big.style.whiteSpace = ws; big.style.fontSize = f+'px';
+    while(!ok() && f>22*sc && g++<160){ f -= 2; big.style.fontSize = f+'px'; }
+    return f; };
+  const one = tryFit('nowrap', 96), multi = tryFit('normal', 96);
+  if(multi > one*1.12){ big.style.whiteSpace='normal'; big.style.fontSize=multi+'px'; }
+  else { big.style.whiteSpace='nowrap'; big.style.fontSize=one+'px'; }
+}
+function typedShow(text){
+  const t = String(text===undefined ? (V.draft||'') : text).trim();
+  if(!t){ toast('要先打字，再按顯示'); const inp=$('#tp_txt'); if(inp){ try{inp.focus()}catch(e){} } return; }
+  V.draft = t;
+  if(!(typed.length && typed[0].t===t)){
+    typed.unshift({t, ts:Date.now()});
+    typed = typed.filter((h,i,a)=>a.findIndex(x=>x.t===h.t)===i).slice(0,30);
+  }
+  saveTyped();
+  V.name = 'type'; render();            // 先刷新「最近打過」，大畫面接著蓋在上面
+  showCard({id:'__typed', t, say:t, cats:[], __typed:true},
+    {color:'#00838f', sub:'⌨️ 自己打的內容　・　按「轉向家人」把螢幕轉過去', count:false});
+}
+function phraseSheet(){
+  openSheet(`<h2>常用短句</h2>
+    <p class="hint" style="margin-bottom:12px">這些句子出現在打字畫面，按一下就被加進句子裡（家属可以照病人常說的話改）。</p>
+    <div class="field"><label>加一句新的（例：幫我倒水）</label>
+      <input id="f_ph" maxlength="12" placeholder="例：幫我倒水"></div>
+    <div class="field"><label>現在的句子（按 🗑 移除）</label>
+      <div class="chips" id="ph_list">${activePhrases().map((p,i)=>`<button data-act="ph-del" data-i="${i}">${esc(p)} 🗑</button>`).join('')}</div></div>
+    <div class="acts">
+      <button class="cancel" data-act="close-sheet">關閉</button>
+      <button class="cancel" data-act="ph-reset">♻️ 回復內建</button>
+      <button class="go" data-act="ph-add">加入句子</button></div>`);
+  setTimeout(()=>$('#f_ph')?.focus(), 60);
+}
+
+/* ---------- 呈現大字 ---------- */
+function showCard(item, opts={}){
+  const c = catById(item.cats.find(id=>catById(id))||item.cats[0]) || {color:'#1565c0', name:'', emoji:''};
+  V.show = {item, level:opts.level??null, alarm:!!opts.alarm, color:opts.color||null, sub:opts.sub||null};
+  V.flip = false;
+  const box = $('#show'), stage=$('#stage');
+  box.style.background = opts.alarm ? '#b71c1c' : (opts.color || c.color);
+  box.classList.add('on'); stage.classList.remove('flip');
+  drawBig();
+  // 提示音 → 先讓附近的人知道
+  if(S.chime!=='off'){
+    chime();
+    if(S.chime==='twice') setTimeout(chime, 900);
+  }
+  if(opts.alarm){
+    siren();
+    ringTimer = setInterval(()=>{ siren(); drawRing(); }, 2000);
+  }
+  startRepeat(!!opts.alarm);
+  if(S.wakelock && 'wakeLock' in navigator){ try{ navigator.wakeLock.request('screen').catch(()=>{}); }catch(e){} }
+  // 紀錄
+  const tx = sentence(item, V.show.level);
+  logs.unshift({ts:Date.now(), id:item.id, tx});
+  if(logs.length>500) logs.length=500;
+  save(LS.log, logs);
+  if(opts.count!==false){ use[item.id] = (use[item.id]||0)+1; save(LS.use, use); }
+  speak(tx);
+}
+function drawBig(){
+  const {item, level, alarm} = V.show;
+  const c = catById(item.cats.find(id=>catById(id))||item.cats[0]) || {name:'', emoji:''};
+  const tx = alarm ? '我需要有人過來' : sentence(item, level);
+  const big = $('#bigtext');
+  big.textContent = tx;
+  $('#bigsub').textContent = alarm ? '※ 會一直響，直到有人按「我沒事」'
+    : (V.show.sub || `${c.emoji} ${c.name}　・　按「轉向家人」把螢幕轉過去`);
+  $('#ring').style.display = alarm ? 'block' : (S.chime==='off'?'none':'block');
+  // 強度列：單張卡可覆蓋分類的設定
+  const cat = catById(item.cats[0]);
+  const lv = $('#lvrow');
+  const wantLv = (item.level==='severity') ? true
+               : (item.level==='') ? false
+               : !!(cat && cat.level==='severity');
+  if(!alarm && wantLv){
+    lv.style.display='grid';
+    lv.innerHTML = LEVELS.map((w,i)=>`<button data-act="level" data-i="${i}" class="${V.show.level===i?'on':''}">${w}</button>`).join('');
+  }else{ lv.style.display='none'; lv.innerHTML=''; }
+  fitText(big);
+  drawRing();
+}
+function drawRing(){
+  const r = $('#ring');
+  if(!r) return;
+  const secs = S.repeat==='off' ? null : parseInt(S.repeat,10);
+  r.textContent = V.show?.alarm ? '🚨 緊急呼叫中' : (secs? `🔔 已通知・${secs} 秒後再提醒` : '🔔 已通知家人');
+}
+function fitText(el){
+  const sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')||1);
+  const maxH = () => parseFloat(getComputedStyle(el).maxHeight) || innerHeight*0.6;
+  const ok = () => el.scrollWidth <= el.clientWidth+1 && el.scrollHeight <= maxH()+2;
+  const tryFit = (ws, start) => { let f = Math.round(start*sc), g = 0;
+    el.style.whiteSpace = ws; el.style.fontSize = f+'px';
+    while(!ok() && f > 28*sc && g++ < 200){ f -= 2; el.style.fontSize = f+'px'; }
+    return f; };
+  // 一行能多大就多大；字多的時候自動斷行，反而可以更大字
+  const one = tryFit('nowrap', 150);
+  const multi = tryFit('normal', 150);
+  if(multi > one*1.12){ el.style.whiteSpace = 'normal'; el.style.fontSize = multi+'px'; }
+  else { el.style.whiteSpace = 'nowrap'; el.style.fontSize = one+'px'; }
+}
+function startRepeat(alarm){
+  stopRepeat();
+  if(alarm || S.repeat==='off') return;
+  const secs = parseInt(S.repeat,10);
+  repeatTimer = setInterval(()=>{
+    if(S.chime==='off') return;
+    chime(); drawRing();
+    if(V.show) speak(sentence(V.show.item, V.show.level));
+  }, secs*1000);
+}
+function stopRepeat(){ if(repeatTimer){clearInterval(repeatTimer); repeatTimer=null;} }
+function closeShow(){
+  $('#show').classList.remove('on');
+  if(ringTimer){clearInterval(ringTimer); ringTimer=null;}
+  stopRepeat();
+  if('speechSynthesis' in window) try{speechSynthesis.cancel()}catch(e){}
+  if('wakeLock' in navigator && navigator.wakeLock.sentinel) try{navigator.wakeLock.sentinel.release()}catch(e){}
+  V.show=null;
+}
+
+/* ---------- 新增 / 編輯 ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#mask').classList.add('on'); }
+function closeSheet(){ $('#mask').classList.remove('on'); $('#sheet').innerHTML=''; }
+
+function itemSheet(catId, itemId, prefill){
+  const it = itemId ? items.find(i=>i.id===itemId) : null;
+  const cid = catId || (it ? it.cats[0] : '');
+  const defLv = it ? (it.level!==undefined ? it.level==='severity' : catById(it.cats[0])?.level==='severity')
+                   : (!!catId && catById(catId)?.level==='severity');
+  openSheet(`<h2>${it?'編輯字卡':'新增字卡'}</h2>
+    <div class="field"><label>卡片要寫什麼（越大越清楚，建議 2–6 個字）</label>
+      <input id="f_t" maxlength="20" value="${esc(it?it.t:(prefill||''))}" placeholder="例如：想翻身" autofocus></div>
+    ${prefill&&!it?'<input type="hidden" id="f_from" value="type">':''}
+    <div class="field"><label>語音唸什麼（可留白，留白就跟卡片一樣；例：我想翻身）</label>
+      <input id="f_s" maxlength="40" value="${esc(it&&it.say?it.say:'')}" placeholder="留白"></div>
+    <div class="field"><label>放在哪個分類（可複選，例：忽冷忽熱可同時放「冷」和「熱」）</label>
+      <div class="opts" id="f_cats">${cats.map(c=>{
+        const on = it ? it.cats.includes(c.id) : (!!catId && c.id===catId);
+        return `<button data-act="sheet-cat" data-id="${c.id}" class="${on?'on':''}">${c.emoji}${esc(c.name)}</button>`}).join('')}
+      </div></div>
+    <div class="field"><label>這張卡需要「輕微 / 很嚴重」強度鍵嗎？</label>
+      <div class="opts" id="f_lv">
+        <button data-act="sheet-lv" data-v="severity" class="${defLv?'on':''}">要</button>
+        <button data-act="sheet-lv" data-v="" class="${defLv?'':'on'}">不要</button></div>
+      <div class="hint" style="margin-top:6px">選「要」之後，這張卡顯示時會出現強度鍵。</div></div>
+    <label class="hint" style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+      <input type="checkbox" id="f_top" style="width:26px;height:26px"> 固定放在首頁「最常按」
+    </label>
+    <div class="acts">
+      <button class="cancel" data-act="close-sheet">取消</button>
+      <button class="go2" data-act="save-item" data-id="${itemId||''}" data-cat="${cid}">存檔</button>
+      <button class="go" data-act="save-show" data-id="${itemId||''}" data-cat="${cid}">存檔並顯示</button>
+    </div>`);
+  setTimeout(()=>$('#f_t')?.focus(), 60);
+}
+
+function catSheet(catId){
+  const c = catId ? catById(catId) : null;
+  openSheet(`<h2>${c?'編輯分類':'新增分類'}</h2>
+    <div class="field"><label>分類名稱（例：想做的事 / 皮膚）</label>
+      <input id="f_cn" maxlength="8" value="${esc(c?c.name:'')}" placeholder="例：皮膚"></div>
+    <div class="field"><label>圖示</label>
+      <div class="emoji-row" id="f_em">${EMOJIS.map(e=>`<button data-act="sheet-em" data-v="${e}" class="${(c&&c.emoji===e)?'on':''}">${e}</button>`).join('')}</div></div>
+    <div class="field"><label>顏色</label>
+      <div class="swatches" id="f_cw">${PALETTE.map(p=>`<button data-act="sheet-color" data-v="${p}" style="background:${p}" class="${(c&&c.color===p)?'on':''}"></button>`).join('')}</div></div>
+    <div class="field"><label>需要「輕微 / 很嚴重」強度鍵嗎？</label>
+      <div class="opts">
+        <button data-act="sheet-lv" data-v="severity" class="${(c&&c.level==='severity')?'on':''}">要（痛・癢・冷・熱）</button>
+        <button data-act="sheet-lv" data-v="" class="${(!c||!c.level)?'on':''}">不要</button></div></div>
+    <div class="acts">
+      <button class="cancel" data-act="close-sheet">取消</button>
+      ${c?`<button class="cancel" data-act="del-cat" data-id="${c.id}">🗑 刪分類</button>`:''}
+      <button class="go" data-act="save-cat" data-id="${catId||''}">存檔</button></div>`);
+  setTimeout(()=>$('#f_cn')?.focus(), 60);
+}
+
+/* ---------- 事件 ---------- */
+let armId=null, armT=null;
+function disarm(){ armId=null; if(armT){clearTimeout(armT); armT=null;}
+  document.querySelectorAll('.armed').forEach(b=>b.classList.remove('armed')); }
+function armIt(id){
+  disarm(); armId=id;
+  armT = setTimeout(disarm, 3000);
+  document.querySelectorAll('[data-act=pick]').forEach(b=>b.classList.toggle('armed', b.dataset.id===id));
+  const it = items.find(i=>i.id===id);
+  blip(); toast(`再按一次「${it?it.t:''}」就顯示`);
+}
+
+app.addEventListener('click', e=>{
+  const t = e.target.closest('[data-act]'); if(!t) return;
+  const a = t.dataset.act, id = t.dataset.id;
+  switch(a){
+    case 'home': closeShow(); disarm(); V.name='home'; V.pending=null; render(); break;
+    case 'go-set': V.name='set'; render(); break;
+    case 'go-manage': V.name='manage'; render(); break;
+    case 'go-log': V.name='log'; render(); break;
+    case 'go-type': closeShow(); disarm(); closeSheet(); V.name='type'; V.tpFocus=true; render(); break;
+    case 'open-cat': closeShow(); disarm(); V.name='cat'; V.cat=id; V.pending=null; V.mapSide='front'; render(); break;
+    case 'view-list': { const c=catById(V.cat); c.view='list'; saveCfg(); render(); } break;
+    case 'view-map':  { const c=catById(V.cat); c.view='map';  saveCfg(); render(); } break;
+    case 'side': V.mapSide = t.dataset.side; V.pending=null; render(); break;
+    case 'pin': V.pending = id; render();
+      setTimeout(()=>document.querySelector('[data-act=pin-ok]')?.scrollIntoView({block:'nearest',behavior:'smooth'}), 60); break;
+    case 'pin-cancel': V.pending=null; render(); break;
+    case 'pin-ok': { const it = items.find(i=>i.id===V.pending); if(it){ V.pending=null; showCard(it); } } break;
+    case 'pick': {
+      const it = items.find(i=>i.id===id); if(!it) break;
+      if(S.press==='confirm' || S.press==='hold'){
+        if(armId!==id){ armIt(id); break; }
+        disarm();
+      }
+      showCard(it);
+    } break;
+    case 'sos': showCard({id:'__sos', t:'快來人', say:'我需要有人過來', cats:['other'], __sos:true}, {alarm:true}); break;
+    case 'nothing': closeShow(); disarm(); V.name='home'; render(); break;
+    /* 快速打字 */
+    case 'tp-add': {
+      const add = t.dataset.t||'';
+      if(add) V.draft = ((V.draft||'')+add).slice(0,40);
+      const inp = $('#tp_txt');
+      if(inp){ inp.value = V.draft; try{ inp.focus(); }catch(e){} }
+      fitPrev();
+    } break;
+    case 'tp-clear': {
+      V.draft='';
+      const inp = $('#tp_txt');
+      if(inp){ inp.value=''; try{ inp.focus(); }catch(e){} }
+      fitPrev();
+    } break;
+    case 'tp-show': typedShow(); break;
+    case 'tp-hist': { const h = typed[parseInt(t.dataset.i,10)]; if(h) typedShow(h.t); break; }
+    case 'tp-forget': typed=[]; saveTyped(); render(); toast('已清掉最近打過'); break;
+    case 'tp-save': {
+      const s = (V.draft||'').trim();
+      if(!s){ toast('要先打字'); break; }
+      itemSheet(catById('other') ? 'other' : (cats[0] && cats[0].id) || '', '', s);
+    } break;
+    case 'ph-edit': phraseSheet(); break;
+    case 'add-item': itemSheet(t.dataset.cat||'', ''); break;
+    case 'add-cat': catSheet(''); break;
+    case 'mg-edit-item': itemSheet(t.dataset.cat, id); break;
+    case 'mg-del-item': delItem(id, t.dataset.cat || V.cat); break;
+    case 'mg-edit-cat': catSheet(id); break;
+    case 'add-cat-inline': catSheet(''); break;
+    case 'set': {
+      const k=t.dataset.k, v=t.dataset.v;
+      S[k] = (v==='true')?true:(v==='false')?false:v;
+      save(LS.set,S); render();
+      if(k==='chime') chime();
+      break;
+    }
+    case 'test-voice': {
+      if(!S.voice){ toast('請先打開「語音朗讀」再開'); break; }
+      const st = speak('我現在頭痛，很嚴重，請過來看我');
+      chime();
+      if(st==='novoice') setTimeout(()=>{
+        try{ if(!speechSynthesis.getVoices().length) toast('這台裝置沒有可用的語音，還是會顯示大字與提示音'); }catch(e){}
+      }, 700);
+    } break;
+    case 'reset':
+      if(confirm('要清掉所有自訂字卡與紀錄，回復內建內容嗎？')){
+        localStorage.removeItem(LS.cfg); localStorage.removeItem(LS.use); localStorage.removeItem(LS.log);
+        localStorage.removeItem(LS.typed); localStorage.removeItem(LS.phrase);
+        cats = DEFAULT_CATS.map(c=>({...c})); items = DEFAULT_ITEMS.map(i=>({...i})); use={}; logs=[];
+        typed=[]; phrases=DEFAULT_PHRASES.slice(); V.draft='';
+        toast('已回復內建內容'); V.name='home'; render();
+      } break;
+    case 'export-csv': exportCsv(); break;
+    case 'clear-log': if(confirm('清空照護紀錄？')){ logs=[]; save(LS.log,logs); render(); } break;
+    case 'export-json': {
+      const txt = JSON.stringify({v:1, cats, items, phrases}, null, 1);
+      $('#bktxt').value = txt;
+      (navigator.clipboard?.writeText(txt)||Promise.reject()).then(()=>toast('備份已複製到剪貼簿')).catch(()=>toast('已顯示在下方，請全選複製'));
+    } break;
+    case 'import-json': importJson(); break;
+  }
+});
+
+/* 打字畫面：邊打邊放大預覽；按鍵盤上的「前往／確定」直接顯示 */
+app.addEventListener('input', e=>{
+  if(e.target && e.target.id==='tp_txt'){ V.draft = e.target.value; fitPrev(); }
+});
+app.addEventListener('keydown', e=>{
+  if(e.target && e.target.id==='tp_txt' && e.key==='Enter' && !e.isComposing){ e.preventDefault(); typedShow(); }
+});
+
+$('#show').addEventListener('click', e=>{
+  const t = e.target.closest('[data-act]'); if(!t) return;
+  const a = t.dataset.act;
+  if(a==='again'){ chime(); if(V.show?.alarm) siren(); drawRing(); }
+  if(a==='flip'){ V.flip=!V.flip; $('#stage').classList.toggle('flip', V.flip); }
+  if(a==='close'){ closeShow(); }
+  if(a==='level'){ V.show.level = parseInt(t.dataset.i,10);
+    chime(); drawBig();
+    const tx = sentence(V.show.item, V.show.level);
+    speak(tx);
+    logs.unshift({ts:Date.now(), id:V.show.item.id, tx}); save(LS.log, logs);
+  }
+});
+$('#mask').addEventListener('click', e=>{
+  if(e.target.id==='mask'){ closeSheet(); return; }
+  const t = e.target.closest('[data-act]'); if(!t) return;
+  switch(t.dataset.act){
+    case 'close-sheet': closeSheet(); break;
+    /* 常用短句編輯 */
+    case 'ph-add': {
+      const el = $('#f_ph'); if(!el) break;
+      const v = (el.value||'').trim();
+      if(!v){ toast('要寫句子'); el.focus(); break; }
+      if(activePhrases().includes(v)){ toast('這句話已經有了'); break; }
+      if(!phrases.length) phrases = DEFAULT_PHRASES.slice();
+      phrases.push(v);
+      if(phrases.length>24) phrases.splice(0, phrases.length-24);
+      savePhrases(); phraseSheet(); render(); toast('已加入常用短句');
+    } break;
+    case 'ph-del': {
+      if(!phrases.length) phrases = DEFAULT_PHRASES.slice();
+      phrases.splice(parseInt(t.dataset.i,10), 1);
+      savePhrases(); phraseSheet(); render(); toast('已移除');
+    } break;
+    case 'ph-reset': phrases = DEFAULT_PHRASES.slice(); savePhrases(); phraseSheet(); render(); toast('已回復內建短句'); break;
+    case 'sheet-cat': t.classList.toggle('on'); break;
+    case 'sheet-em':
+      [...(t.parentNode.children)].forEach(b=>b.classList.remove('on')); t.classList.add('on'); break;
+    case 'sheet-color':
+      [...(t.parentNode.children)].forEach(b=>b.classList.remove('on')); t.classList.add('on'); break;
+    case 'sheet-lv':
+      [...(t.parentNode.children)].forEach(b=>b.classList.remove('on')); t.classList.add('on'); break;
+    case 'save-item': saveItem(t.dataset.id, t.dataset.cat); break;
+    case 'save-show': saveItem(t.dataset.id, t.dataset.cat, true); break;
+    case 'save-cat': saveCat(t.dataset.id); break;
+    case 'del-cat': {
+      const c = catById(t.dataset.id); if(!c) break;
+      const others = cats.filter(x=>x.id!==c.id);
+      if(!others.length){ toast('至少要留一個分類'); break; }
+      const n = items.filter(i=>i.cats.includes(c.id)).length;
+      openSheet(`<h2>刪除「${c.emoji} ${esc(c.name)}」分類</h2>
+        <p class="hint" style="margin-bottom:${n?'6px':'14px'}">這個分類有 ${n} 張字卡。${n?'先決定它們要去哪裡：':''}</p>
+        ${n?`<div class="field"><label>搬到哪個分類</label><div class="opts" id="mv">${
+          others.map((o,i)=>`<button data-act="cat-move-to" data-id="${o.id}" class="${i===0?'on':''}">${o.emoji}${esc(o.name)}</button>`).join('')}</div></div>`:''}
+        <div class="acts" style="flex-direction:column">
+          ${n?`<button class="go2" data-act="cat-move-del" data-id="${c.id}">搬到選的分類，並刪除此分類</button>
+              <button class="cancel" data-act="cat-purge" data-id="${c.id}">這些字卡也一起刪掉</button>`
+              :`<button class="go2" data-act="cat-purge" data-id="${c.id}">刪除此分類</button>`}
+          <button class="cancel" data-act="close-sheet">先不動</button></div>`);
+    } break;
+    case 'cat-move-to':
+      [...document.querySelectorAll('#mv button')].forEach(b=>b.classList.remove('on')); t.classList.add('on'); break;
+    case 'cat-move-del': {
+      const from = t.dataset.id, to = document.querySelector('#mv .on')?.dataset.id;
+      if(!to){ toast('要選一個分類'); break; }
+      items.forEach(i=>{ if(i.cats.includes(from)){ i.cats = i.cats.filter(x=>x!==from); if(!i.cats.includes(to)) i.cats.push(to); } });
+      cats = cats.filter(x=>x.id!==from);
+      if(V.cat===from) V.cat = cats[0]?.id;
+      saveCfg(); closeSheet(); V.name='manage'; render(); toast('已搬移，並刪除分類');
+    } break;
+    case 'cat-purge': {
+      const from = t.dataset.id;
+      const gone = items.filter(i=>i.cats.length===1 && i.cats[0]===from).length;
+      if(!confirm(`刪除此分類${gone?`，連同只屬於它的 ${gone} 張字卡`:''}？`)){ closeSheet(); break; }
+      items = items.filter(i=>!(i.cats.length===1 && i.cats[0]===from));
+      items.forEach(i=>{ i.cats = i.cats.filter(x=>x!==from); });
+      cats = cats.filter(x=>x.id!==from);
+      if(V.cat===from) V.cat = cats[0]?.id;
+      saveCfg(); closeSheet(); V.name='manage'; render(); toast('已刪除分類');
+    } break;
+    case 'del-from-cat': {
+      const card = items.find(x=>x.id===t.dataset.id);
+      if(card){ card.cats = card.cats.filter(x=>x!==t.dataset.cat);
+        if(!card.cats.length) items = items.filter(x=>x.id!==card.id); }
+      saveCfg(); closeSheet(); render(); toast('已從本分類移走');
+    } break;
+    case 'del-forever': {
+      const card = items.find(x=>x.id===t.dataset.id);
+      if(card && confirm(`要刪除「${card.t}」這張字卡嗎？`)){
+        items = items.filter(x=>x.id!==card.id); saveCfg(); toast('已刪除');
+      }
+      closeSheet(); render();
+    } break;
+  }
+});
+
+/* ---------- 存檔 ---------- */
+function saveCfg(){ save(LS.cfg, {cats, items}); }
+function newId(p){ return p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+
+function saveItem(id, cid, thenShow){
+  const t = ($('#f_t').value||'').trim();
+  if(!t){ toast('要寫卡片文字'); $('#f_t').focus(); return; }
+  const say = ($('#f_s').value||'').trim();
+  const chosen = [...document.querySelectorAll('#f_cats [data-act=sheet-cat].on')].map(b=>b.dataset.id);
+  if(!chosen.length){ toast('至少選一個分類'); return; }
+  const lv = document.querySelector('#f_lv [data-act=sheet-lv].on')?.dataset.v==='severity' ? 'severity' : '';
+  let it = id ? items.find(i=>i.id===id) : null;
+  if(!it){
+    it = {id:newId('c'), t, cats:chosen, level:lv, custom:true};
+    items.push(it);
+  }else{
+    it.t=t; it.cats=chosen; it.level=lv; if(say) it.say=say; else delete it.say;
+  }
+  if($('#f_top')?.checked){ use[it.id] = Math.max(use[it.id]||0, 999); save(LS.use, use); }
+  const from = $('#f_from')?.value;          // 從打字畫面存進來的，存完回打字畫面（句子留著）
+  saveCfg(); closeSheet();
+  if(from==='type'){ V.name='type'; render(); }
+  else { V.name='cat'; V.cat=chosen[0]; render(); }
+  toast(id?'已更新字卡':'已新增字卡');
+  if(thenShow) showCard(it);
+}
+function saveCat(id){
+  const name = ($('#f_cn').value||'').trim();
+  if(!name){ toast('要寫分類名稱'); $('#f_cn').focus(); return; }
+  const em = document.querySelector('#f_em .on')?.dataset.v || '🆕';
+  const color = document.querySelector('#f_cw .on')?.dataset.v || PALETTE[Math.floor(Math.random()*PALETTE.length)];
+  const lv = document.querySelector('[data-act=sheet-lv].on')?.dataset.v || null;
+  if(id){
+    const c = catById(id); c.name=name; c.emoji=em; c.color=color; c.level=lv||null;
+  }else{
+    cats.push({id:newId('g'), name, emoji:em, color, level:lv||null, view:'list'});
+  }
+  saveCfg(); closeSheet(); V.name='manage'; render(); toast('已儲存分類');
+}
+function delItem(id, cid){
+  const it = items.find(i=>i.id===id); if(!it) return;
+  cid = cid || V.cat || it.cats[0];
+  const other = it.cats.filter(x=>x!==cid);
+  if(other.length){
+    openSheet(`<h2>要怎麼移除「${esc(it.t)}」？</h2>
+      <p class="hint" style="margin-bottom:14px">這張卡同時用在：${other.map(x=>catById(x)?.name||'').filter(Boolean).join('、')}</p>
+      <div class="acts" style="flex-direction:column">
+        <button class="go2" data-act="del-from-cat" data-id="${id}" data-cat="${cid}">只從「${esc(catById(cid)?.name||'')}」移走</button>
+        <button class="cancel" data-act="del-forever" data-id="${id}">整張刪除</button>
+        <button class="cancel" data-act="close-sheet">先不動</button></div>`);
+    return;
+  }
+  if(!confirm(`要刪除「${it.t}」這張字卡嗎？`)) return;
+  items = items.filter(i=>i.id!==id);
+  saveCfg(); render(); toast('已刪除');
+}
+function exportCsv(){
+  const head = '時間,內容\n';
+  const csv = head + logs.map(l=>`"${fmt(l.ts)}","${l.tx.replace(/"/g,'""')}"`).join('\n');
+  const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = '需求字卡紀錄.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('已下載 CSV');
+}
+function importJson(){
+  const txt = ($('#bktxt').value||'').trim();
+  if(!txt){ toast('先把備份文字貼在下面的欄位'); return; }
+  if(!confirm('匯入會取代現在所有的分類與字卡，繼續嗎？')) return;
+  try{
+    const o = JSON.parse(txt);
+    if(!Array.isArray(o.cats) || !Array.isArray(o.items)) throw 0;
+    cats = o.cats.map(c=>({view:'list', ...c})); items = o.items.map(i=>({...i, cats:Array.isArray(i.cats)?i.cats:[]}));
+    items = items.filter(i=>i.id && i.t && i.cats.length);
+    cats = cats.filter(c=>c.id && c.name);
+    if(!cats.length || !items.length) throw 0;
+    if(!cats.some(c=>c.id===V.cat)) V.cat = cats[0].id;
+    if(Array.isArray(o.phrases)){
+      phrases = o.phrases.map(p=>String(p||'').trim()).filter(p=>p).slice(0,24);
+      if(!phrases.length) phrases = DEFAULT_PHRASES.slice();
+      savePhrases();
+    }
+    saveCfg(); render(); toast('匯入完成');
+  }catch(e){ toast('格式不對，無法匯入'); }
+}
+
+/* ---------- toast ---------- */
+let toastT=null;
+function toast(msg){
+  const el = $('#toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove('on'), 1800);
+}
+
+/* ---------- manifest / 啟動 ---------- */
+try{
+  const mf = {name:'需求字卡 大字照護', short_name:'需求字卡', start_url:'.', scope:'.',
+    display:'standalone', orientation:'any', background_color:'#12151b', theme_color:'#12151b',
+    icons:[{src:document.getElementById('favicon').href, sizes:'192x192', type:'image/svg+xml', purpose:'any'}]};
+  document.getElementById('manifest').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(mf));
+}catch(e){}
+document.addEventListener('pointerdown', ()=>ac(), {once:true});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeSheet(); closeShow(); } });
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='visible' && V.show && S.wakelock && 'wakeLock' in navigator){
+    try{ navigator.wakeLock.request('screen').catch(()=>{}); }catch(e){}
+  }
+});
+render();
+</script>
+</body>
+</html>
